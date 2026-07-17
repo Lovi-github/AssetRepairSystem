@@ -1,0 +1,41 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: asset-repair-system
+
+  # H2 数据库 (开发环境)
+  datasource:
+    url: jdbc:h2:file:./data/asset_repair_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # JPA 配置
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+      max-request-size: 50MB
+
+# ========================
+# 自定义配置 - 文件存储
+# ========================
+app:
+  upload:
+    # 文件上传根路径（本地）
+    path: D:/Pictures/coding_img/asset_repair_imgs
+    # 虚拟访问前缀
+    url-prefix: /files/**
