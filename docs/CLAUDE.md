@@ -28,27 +28,43 @@ docs/
 |------|------|------|
 | [proposal.md](./proposal.md) | 需求文档：项目简介、功能清单、业务规则、用户角色、非功能性需求 | ✅ 已完成 |
 | [README.md](./README.md) | 项目说明：背景、技术栈、目录结构、启动方式 | ✅ 已完成 |
-| api.md | API 接口文档（开发后逐步补充） | ⏳ 待编写 |
-| database-design.md | 数据库设计：ER 图、表结构、索引说明 | ⏳ 待编写 |
-| high-level-design.md | 高层设计：系统架构、模块划分、技术选型理由 | ⏳ 待编写 |
+| [high-level-design.md](./high-level-design.md) | 概要设计：系统架构、技术栈确认、模块划分、关键业务流程图 | ✅ 已完成 |
+| [database-design.md](./database-design.md) | 数据库设计：ER 图、表结构详情（8 张表）、枚举值汇总 | ✅ 已完成 |
+| [api.md](./api.md) | API 接口文档：28 个接口（Auth/Asset/Application/Allocation/Replacement/Repair/Inventory/History/Search） | ✅ 已完成 |
 
 ## 4. 数据库规范
 
 - 所有数据库变更必须生成**可执行的 SQL 脚本**，存放于 `docs/sql/` 目录。
 - 脚本命名格式：`YYYYMMDD_功能描述.sql`（如 `20260719_add_user_table.sql`）。
 
-## 5. 文档更新日志
+## 5. 文档更新规范
+
+### 5.1 接口/数据库变更同步
 
 - 修改接口或数据库后，**必须**同步更新对应文档（`api.md` / `database-design.md`）。
-- 更新内容需标注：
-  - 更新日期（格式：`YYYY-MM-DD`）
-  - 变更说明（具体改了什么，如"新增用户表字段 `email`"）
-- 示例：
 
-  ```markdown
-  ## 更新日志
-  - 2026-07-19：新增用户表字段 `email`，用于邮箱登录
-  ```
+### 5.2 `api.md` 更新日志
+
+- 每次**新增接口**或**修改已有接口**（参数、路径、响应结构）后，必须在文件底部的「更新日志」表格中追加一条记录：
+  - 日期（格式：`YYYY-MM-DD`）
+  - 变更说明（具体改了什么，如"新增接口 POST /api/inventory/batch-import"）
+
+### 5.3 `database-design.md` 更新日志
+
+- 每次**新增表**、**修改字段**（增删字段、改类型/约束）、**新增或修改索引**后，必须在文件底部的「更新日志」表格中追加一条记录：
+  - 日期（格式：`YYYY-MM-DD`）
+  - 变更说明（具体改了什么，如"asset 表新增字段 `remark` VARCHAR(500)"）
+
+### 5.4 更新日志示例
+
+```markdown
+## 更新日志
+
+| 日期 | 变更说明 |
+|------|----------|
+| 2026-07-25 | asset 表新增字段 `remark` VARCHAR(500)，用于资产备注 |
+| 2026-07-20 | 初始版本：8 张表结构设计 |
+```
 
 ## 6. Git 提交规范
 
