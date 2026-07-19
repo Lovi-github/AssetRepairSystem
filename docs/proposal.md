@@ -180,9 +180,9 @@ AssetRepairSystem 是一套面向企业 IT 信息部门的**固定资产（电�
 ### 5.4 技术栈约束
 | 层级 | 技术 |
 |------|------|
-| 后端 | Spring Boot 4.0.7, Java 17, Maven, Spring Data JPA, H2 |
+| 后端 | Spring Boot 4.0.7, Java 17, Maven, Spring Data JPA, MySQL 8 |
 | 前端 | Vue 3, Vite, TypeScript, Element Plus, Vue Router, Pinia, Axios |
-| 数据库 | H2（开发阶段）/ 可后续迁移至 MySQL |
+| 数据库 | MySQL 8.0（开发与生产统一） |
 
 ### 5.5 运行环境
 - Web 端浏览器运行

@@ -11,14 +11,16 @@
 
 | 项目 | 说明 |
 |------|------|
-| **数据库** | H2（文件模式，开发阶段） |
-| **方言** | H2Dialect |
-| **持久化文件** | `./data/asset_repair_db.mv.db` |
+| **数据库** | MySQL 8.0 |
+| **数据库名** | `asset_repair_db` |
+| **连接信息** | `jdbc:mysql://localhost:3306/asset_repair_db`，用户 `root` |
+| **方言** | MySQL8Dialect |
 | **ORM** | Spring Data JPA + Hibernate |
-| **建表策略** | `ddl-auto: update`（开发阶段自动同步实体） |
-| **字符集** | UTF-8 |
-| **命名规范** | 表名：`snake_case`，字段名：`snake_case`，主键：`id`（自增 BIGINT） |
-| **迁移预案** | 后续切换 MySQL 仅需更换驱动与 datasource 配置，所有实体使用 JPA 标准注解 |
+| **建表策略** | 生产用 SQL 脚本（`docs/sql/`），开发阶段 `ddl-auto: update` 自动同步 |
+| **字符集** | `utf8mb4`（支持 emoji 与特殊字符） |
+| **排序规则** | `utf8mb4_unicode_ci` |
+| **引擎** | InnoDB（支持事务与外键） |
+| **命名规范** | 表名：`snake_case`，字段名：`snake_case`，主键：`id`（BIGINT AUTO_INCREMENT） |
 
 ### 1.2 设计原则
 
@@ -295,3 +297,4 @@
 | 日期 | 变更说明 |
 |------|----------|
 | 2026-07-20 | 初始版本：8 张表结构设计（sys_user / asset / application / allocation_record / replacement_record / repair_record / inventory_item / change_history），含 ER 图与枚举值汇总 |
+| 2026-07-20 | 数据库切换为 MySQL 8.0，更新字符集为 `utf8mb4`，引擎 InnoDB；生成配套 SQL 脚本 |
