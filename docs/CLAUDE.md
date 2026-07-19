@@ -36,6 +36,10 @@ docs/
 
 - 所有数据库变更必须生成**可执行的 SQL 脚本**，存放于 `docs/sql/` 目录。
 - 脚本命名格式：`YYYYMMDD_功能描述.sql`（如 `20260719_add_user_table.sql`）。
+- 执行 SQL 脚本时必须指定字符集，否则中文会插入失败：
+  ```bash
+  mysql -u root -proot --default-character-set=utf8mb4 < docs/sql/xxx.sql
+  ```
 
 ## 5. 文档更新规范
 
