@@ -13,7 +13,7 @@
 
 | 层级 | 技术 |
 |------|------|
-| **后端** | Spring Boot 4.0.0, Java 21, Maven, Spring Data JPA, H2 |
+| **后端** | Spring Boot 4.0.7, Java 17, Maven, Spring Data JPA, H2 |
 | **前端** | Vue 3, Vite, TypeScript, Element Plus, Vue Router, Pinia, Axios |
 | **开发工具** | Git, VS Code |
 
@@ -75,6 +75,6 @@ npm run dev
 
 ## 环境要求
 
-- **Java** 21+
-- **Node.js** 22+
+- **Java** 17+
+- **Node.js** 20+
 - **Maven** 3.8+ (或使用项目内置的 mvnw)

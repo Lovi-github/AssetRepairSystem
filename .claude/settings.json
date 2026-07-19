@@ -1,0 +1,63 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Read(*)",
+      "Write(*)",
+      "Edit(*)",
+      "Glob(*)",
+      "Grep(*)",
+      "Read(//c/Users/Payboi/AppData/Local/Temp/claude/**)",
+      "Bash(./mvnw compile *)",
+      "Read(//c/Program Files/Java/**)",
+      "Read(//c/Program Files \\\\\\(x86\\\\\\)/**)",
+      "Read(//c/Program Files/Java\" 2>/dev/**)",
+      "Bash(where java *)",
+      "Bash(/c/Windows/System32/where.exe java *)",
+      "Bash(winget search *)",
+      "Bash(winget install *)",
+      "Bash(export JAVA_HOME=\"C:/Users/Payboi/.jdks/ms-17.0.19\")",
+      "Bash(cd \"d:/Documents/code_hub/Active_AI_Projects/**\")",
+      "Bash(C:/Users/Payboi/.jdks/**)",
+      "Bash(./mvnw test *)",
+      "Bash(mysql -u root -proot -e \"SELECT 1\")",
+      "Bash(mysql -u root -proot -e \"CREATE DATABASE IF NOT EXISTS lovi_booking DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\")",
+      "Bash(cd \"d:/Documents/code_hub/Active_AI_Projects/meeting-room-booking/backend\")",
+      "Bash(mvn compile *)",
+      "Bash(export JAVA_HOME=\"C:\\\\Users\\\\Payboi\\\\.jdks\\\\ms-17.0.19\")",
+      "Bash(cd \"d:\\\\Documents\\\\code_hub\\\\Active_AI_Projects\\\\meeting-room-booking\\\\backend\")",
+      "Bash(mvn test *)"
+    ],
+    "ask": [
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  },
+
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content '.claude/hooks/notify.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content '.claude/hooks/stop.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
+          }
+        ]
+      }
+    ]
+  }
+
+}
