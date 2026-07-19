@@ -17,3 +17,6 @@ app:
   upload:
     path: ./target/test-uploads
     url-prefix: /files/**
+  jwt:
+    secret: AssetRepairSystem-JWT-SecretKey-2026-Must-Be-At-Least-256-Bits-Long!!
+    expiration-ms: 86400000
