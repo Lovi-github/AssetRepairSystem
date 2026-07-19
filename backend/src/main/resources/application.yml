@@ -38,3 +38,8 @@ app:
     path: D:/Pictures/coding_img/asset_repair_imgs
     # 虚拟访问前缀
     url-prefix: /files/**
+
+  # JWT 配置
+  jwt:
+    secret: AssetRepairSystem-JWT-SecretKey-2026-Must-Be-At-Least-256-Bits-Long!!
+    expiration-ms: 86400000  # 24 小时

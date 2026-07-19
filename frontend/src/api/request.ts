@@ -13,7 +13,10 @@ const instance: AxiosInstance = axios.create({
 // 请求拦截器
 instance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // 预留：在此添加 Token 等认证信息
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
     return config
   },
   (error) => {
@@ -27,6 +30,12 @@ instance.interceptors.response.use(
     return response.data
   },
   (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('userInfo')
+      window.location.href = '/login'
+      return Promise.reject(error)
+    }
     const message = error.response?.data?.message || error.message || '网络请求失败'
     ElMessage.error(message)
     return Promise.reject(error)
