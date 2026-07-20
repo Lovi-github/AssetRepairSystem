@@ -241,7 +241,7 @@ async function fetchStats() {
       // 部门分组
       const deptMap = new Map<string, number>()
       for (const a of assets) {
-        const dept = a.department || '未知'
+        const dept = a.department || '未分配'
         deptMap.set(dept, (deptMap.get(dept) || 0) + 1)
       }
       const deptMax = Math.max(...deptMap.values(), 1)
