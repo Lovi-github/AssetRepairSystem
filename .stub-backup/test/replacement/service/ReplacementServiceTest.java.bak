@@ -1,0 +1,372 @@
+package com.assetrepair.system.replacement.service;
+
+import com.assetrepair.system.asset.entity.Asset;
+import com.assetrepair.system.asset.repository.AssetRepository;
+import com.assetrepair.system.auth.entity.User;
+import com.assetrepair.system.auth.repository.UserRepository;
+import com.assetrepair.system.common.BusinessException;
+import com.assetrepair.system.common.enums.AssetStatus;
+import com.assetrepair.system.common.enums.AssetType;
+import com.assetrepair.system.common.enums.ComponentType;
+import com.assetrepair.system.common.enums.DisposalType;
+import com.assetrepair.system.common.enums.InventorySource;
+import com.assetrepair.system.common.enums.UserRole;
+import com.assetrepair.system.common.enums.UserStatus;
+import com.assetrepair.system.inventory.entity.InventoryItem;
+import com.assetrepair.system.inventory.repository.InventoryItemRepository;
+import com.assetrepair.system.replacement.dto.ReplacementCreateRequest;
+import com.assetrepair.system.replacement.dto.ReplacementResponse;
+import com.assetrepair.system.replacement.entity.ReplacementRecord;
+import com.assetrepair.system.replacement.repository.ReplacementRecordRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ReplacementServiceTest {
+
+    @Mock
+    private AssetRepository assetRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private ReplacementRecordRepository replacementRecordRepository;
+
+    @Mock
+    private InventoryItemRepository inventoryItemRepository;
+
+    @InjectMocks
+    private ReplacementService replacementService;
+
+    private User createOperator() {
+        return User.builder()
+                .id(1L)
+                .username("admin")
+                .realName("管理员")
+                .role(UserRole.IT_ADMIN)
+                .department("IT部")
+                .status(UserStatus.ACTIVE)
+                .build();
+    }
+
+    private Asset createAsset() {
+        return Asset.builder()
+                .id(1L)
+                .assetCode("PC-202607-001")
+                .assetType(AssetType.DESKTOP)
+                .brand("Dell")
+                .model("OptiPlex 7080")
+                .specCpu("i7-10700")
+                .specMemory("16GB DDR4")
+                .specDisk("512GB SSD")
+                .specMotherboard("B460")
+                .specGpu("GTX 1650")
+                .status(AssetStatus.ASSIGNED)
+                .registeredBy(createOperator())
+                .registeredDate(LocalDate.now())
+                .build();
+    }
+
+    @Test
+    void testCreate_ReplaceMemory_UpdatesSpecMemory() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old memory 8GB DDR3")
+                .newComponent("new memory 32GB DDR4")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old memory 8GB DDR3")
+                .newComponent("new memory 32GB DDR4")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        ReplacementResponse response = replacementService.create(request, 1L);
+
+        assertNotNull(response);
+        assertEquals("new memory 32GB DDR4", response.getNewComponent());
+
+        ArgumentCaptor<Asset> assetCaptor = ArgumentCaptor.forClass(Asset.class);
+        verify(assetRepository).save(assetCaptor.capture());
+        Asset updatedAsset = assetCaptor.getValue();
+        assertEquals("new memory 32GB DDR4", updatedAsset.getSpecMemory());
+        assertEquals("i7-10700", updatedAsset.getSpecCpu());
+        assertEquals("512GB SSD", updatedAsset.getSpecDisk());
+
+        verify(replacementRecordRepository).save(any(ReplacementRecord.class));
+        verify(inventoryItemRepository, never()).save(any(InventoryItem.class));
+    }
+
+    @Test
+    void testCreate_ReplaceDisk_UpdatesSpecDisk() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old HDD 256GB")
+                .newComponent("new SSD 1TB")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old HDD 256GB")
+                .newComponent("new SSD 1TB")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        replacementService.create(request, 1L);
+
+        ArgumentCaptor<Asset> assetCaptor = ArgumentCaptor.forClass(Asset.class);
+        verify(assetRepository).save(assetCaptor.capture());
+        assertEquals("new SSD 1TB", assetCaptor.getValue().getSpecDisk());
+        assertEquals("16GB DDR4", assetCaptor.getValue().getSpecMemory());
+        assertEquals("i7-10700", assetCaptor.getValue().getSpecCpu());
+    }
+
+    @Test
+    void testCreate_Recycled_CreatesInventoryItem() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old CPU i5-10400")
+                .newComponent("new CPU i7-10700")
+                .disposal(DisposalType.RECYCLED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        InventoryItem savedInventoryItem = InventoryItem.builder()
+                .id(100L)
+                .componentType(ComponentType.CPU)
+                .source(InventorySource.RECYCLED)
+                .sourceAsset(asset)
+                .quantity(1)
+                .registeredBy(operator)
+                .build();
+
+        when(inventoryItemRepository.save(any(InventoryItem.class))).thenReturn(savedInventoryItem);
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old CPU i5-10400")
+                .newComponent("new CPU i7-10700")
+                .disposal(DisposalType.RECYCLED)
+                .inventoryItem(savedInventoryItem)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        ReplacementResponse response = replacementService.create(request, 1L);
+
+        assertNotNull(response);
+        assertEquals(DisposalType.RECYCLED, response.getDisposal());
+        assertNotNull(response.getInventoryItemId());
+        assertEquals(100L, response.getInventoryItemId());
+
+        verify(inventoryItemRepository).save(any(InventoryItem.class));
+        verify(replacementRecordRepository).save(any(ReplacementRecord.class));
+    }
+
+    @Test
+    void testCreate_Scrapped_DoesNotCreateInventoryItem() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old memory 8GB")
+                .newComponent("new memory 16GB")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old memory 8GB")
+                .newComponent("new memory 16GB")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        ReplacementResponse response = replacementService.create(request, 1L);
+
+        assertNotNull(response);
+        assertNull(response.getInventoryItemId());
+        verify(inventoryItemRepository, never()).save(any(InventoryItem.class));
+    }
+
+    @Test
+    void testCreate_AssetNotFound_ThrowsException() {
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(999L)
+                .oldComponent("old part")
+                .newComponent("new part")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(999L)).thenReturn(Optional.empty());
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> replacementService.create(request, 1L));
+        assertEquals("资产不存在", exception.getMessage());
+        verify(replacementRecordRepository, never()).save(any(ReplacementRecord.class));
+        verify(inventoryItemRepository, never()).save(any(InventoryItem.class));
+    }
+
+    @Test
+    void testCreate_ReplaceGpu_UpdatesSpecGpu() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old GPU GTX 1050")
+                .newComponent("new GPU RTX 3060")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old GPU GTX 1050")
+                .newComponent("new GPU RTX 3060")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        replacementService.create(request, 1L);
+
+        ArgumentCaptor<Asset> assetCaptor = ArgumentCaptor.forClass(Asset.class);
+        verify(assetRepository).save(assetCaptor.capture());
+        assertEquals("new GPU RTX 3060", assetCaptor.getValue().getSpecGpu());
+    }
+
+    @Test
+    void testCreate_Keyboard_NoSpecUpdate() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementCreateRequest request = ReplacementCreateRequest.builder()
+                .assetId(1L)
+                .oldComponent("old keyboard")
+                .newComponent("new keyboard")
+                .disposal(DisposalType.SCRAPPED)
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(operator));
+
+        ReplacementRecord savedRecord = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old keyboard")
+                .newComponent("new keyboard")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        when(replacementRecordRepository.save(any(ReplacementRecord.class))).thenReturn(savedRecord);
+
+        replacementService.create(request, 1L);
+
+        ArgumentCaptor<Asset> assetCaptor = ArgumentCaptor.forClass(Asset.class);
+        verify(assetRepository).save(assetCaptor.capture());
+        assertEquals("16GB DDR4", assetCaptor.getValue().getSpecMemory());
+        assertEquals("512GB SSD", assetCaptor.getValue().getSpecDisk());
+        assertEquals("B460", assetCaptor.getValue().getSpecMotherboard());
+    }
+
+    @Test
+    void testGetByAssetId_ReturnsHistory() {
+        User operator = createOperator();
+        Asset asset = createAsset();
+
+        ReplacementRecord record1 = ReplacementRecord.builder()
+                .id(2L)
+                .asset(asset)
+                .oldComponent("old memory 8GB")
+                .newComponent("new memory 16GB")
+                .disposal(DisposalType.SCRAPPED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now())
+                .build();
+
+        ReplacementRecord record2 = ReplacementRecord.builder()
+                .id(1L)
+                .asset(asset)
+                .oldComponent("old CPU i5")
+                .newComponent("new CPU i7")
+                .disposal(DisposalType.RECYCLED)
+                .operator(operator)
+                .operationTime(LocalDateTime.now().minusDays(1))
+                .build();
+
+        when(replacementRecordRepository.findByAssetIdOrderByOperationTimeDesc(1L))
+                .thenReturn(List.of(record1, record2));
+
+        List<ReplacementResponse> responses = replacementService.getByAssetId(1L);
+
+        assertNotNull(responses);
+        assertEquals(2, responses.size());
+        assertEquals("new memory 16GB", responses.get(0).getNewComponent());
+        assertEquals("new CPU i7", responses.get(1).getNewComponent());
+
+        verify(replacementRecordRepository).findByAssetIdOrderByOperationTimeDesc(1L);
+    }
+}

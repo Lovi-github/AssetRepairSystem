@@ -1,0 +1,243 @@
+package com.assetrepair.system.repair.service;
+
+import com.assetrepair.system.asset.entity.Asset;
+import com.assetrepair.system.asset.repository.AssetRepository;
+import com.assetrepair.system.common.BusinessException;
+import com.assetrepair.system.repair.dto.RepairCreateRequest;
+import com.assetrepair.system.repair.dto.RepairResponse;
+import com.assetrepair.system.repair.entity.RepairRecord;
+import com.assetrepair.system.repair.repository.RepairRecordRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class RepairServiceTest {
+
+    @Mock
+    private RepairRecordRepository repairRecordRepository;
+
+    @Mock
+    private AssetRepository assetRepository;
+
+    @InjectMocks
+    private RepairService repairService;
+
+    private Asset createAsset(Long id, String assetCode) {
+        return Asset.builder()
+                .id(id)
+                .assetCode(assetCode)
+                .build();
+    }
+
+    private RepairRecord createRecord(Long id, Asset asset, LocalDate repairDate) {
+        return RepairRecord.builder()
+                .id(id)
+                .asset(asset)
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .replacedParts("电源模块")
+                .repairPerson("张三")
+                .repairDate(repairDate)
+                .repairResult("已修复")
+                .createdAt(LocalDateTime.now())
+                .build();
+    }
+
+    @Test
+    void testCreate_Success() {
+        // Arrange
+        Asset asset = createAsset(1L, "PC-202607-001");
+        RepairCreateRequest request = RepairCreateRequest.builder()
+                .assetId(1L)
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .replacedParts("电源模块")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .build();
+
+        when(assetRepository.findById(1L)).thenReturn(Optional.of(asset));
+
+        RepairRecord savedRecord = createRecord(1L, asset, LocalDate.of(2026, 7, 15));
+        when(repairRecordRepository.save(any(RepairRecord.class))).thenReturn(savedRecord);
+
+        // Act
+        RepairResponse result = repairService.create(request);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(1L, result.getId());
+        assertNotNull(result.getAsset());
+        assertEquals(1L, result.getAsset().getId());
+        assertEquals("PC-202607-001", result.getAsset().getAssetCode());
+        assertEquals("无法开机", result.getFaultDescription());
+        assertEquals("更换电源", result.getRepairContent());
+        assertEquals("电源模块", result.getReplacedParts());
+        assertEquals("张三", result.getRepairPerson());
+        assertEquals(LocalDate.of(2026, 7, 15), result.getRepairDate());
+        assertEquals("已修复", result.getRepairResult());
+
+        ArgumentCaptor<RepairRecord> captor = ArgumentCaptor.forClass(RepairRecord.class);
+        verify(repairRecordRepository).save(captor.capture());
+        RepairRecord captured = captor.getValue();
+        assertNotNull(captured.getCreatedAt());
+        assertEquals(asset, captured.getAsset());
+    }
+
+    @Test
+    void testCreate_AssetNotFound_ThrowsException() {
+        // Arrange
+        RepairCreateRequest request = RepairCreateRequest.builder()
+                .assetId(999L)
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .build();
+
+        when(assetRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> repairService.create(request));
+        assertEquals(400, exception.getCode());
+        assertEquals("资产不存在", exception.getMessage());
+        verify(repairRecordRepository, never()).save(any(RepairRecord.class));
+    }
+
+    @Test
+    void testList_ByAssetCode_FuzzyMatch() {
+        // Arrange
+        Asset asset = createAsset(1L, "PC-202607-001");
+        RepairRecord record = createRecord(1L, asset, LocalDate.of(2026, 7, 15));
+        Page<RepairRecord> recordPage = new PageImpl<>(List.of(record), PageRequest.of(0, 10), 1);
+
+        when(repairRecordRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(recordPage);
+
+        // Act
+        Page<RepairResponse> result = repairService.list(
+                "PC-2026", null, null, null, PageRequest.of(0, 10));
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("PC-202607-001", result.getContent().get(0).getAsset().getAssetCode());
+        verify(repairRecordRepository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testList_ByRepairPerson_ExactMatch() {
+        // Arrange
+        Asset asset = createAsset(1L, "PC-202607-001");
+        RepairRecord record = createRecord(1L, asset, LocalDate.of(2026, 7, 15));
+        Page<RepairRecord> recordPage = new PageImpl<>(List.of(record), PageRequest.of(0, 10), 1);
+
+        when(repairRecordRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(recordPage);
+
+        // Act
+        Page<RepairResponse> result = repairService.list(
+                null, "张三", null, null, PageRequest.of(0, 10));
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("张三", result.getContent().get(0).getRepairPerson());
+        verify(repairRecordRepository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testList_ByDateRange() {
+        // Arrange
+        Asset asset = createAsset(1L, "PC-202607-001");
+        RepairRecord record = createRecord(1L, asset, LocalDate.of(2026, 7, 15));
+        Page<RepairRecord> recordPage = new PageImpl<>(List.of(record), PageRequest.of(0, 10), 1);
+
+        when(repairRecordRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(recordPage);
+
+        // Act
+        Page<RepairResponse> result = repairService.list(
+                null, null,
+                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 31),
+                PageRequest.of(0, 10));
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        verify(repairRecordRepository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testList_NoResults() {
+        // Arrange
+        Page<RepairRecord> emptyPage = Page.empty(PageRequest.of(0, 10));
+
+        when(repairRecordRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(emptyPage);
+
+        // Act
+        Page<RepairResponse> result = repairService.list(
+                "NONEXISTENT", null, null, null, PageRequest.of(0, 10));
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(0, result.getTotalElements());
+    }
+
+    @Test
+    void testGetByAssetId_Success() {
+        // Arrange
+        Asset asset = createAsset(1L, "PC-202607-001");
+        RepairRecord record1 = createRecord(1L, asset, LocalDate.of(2026, 7, 20));
+        RepairRecord record2 = createRecord(2L, asset, LocalDate.of(2026, 7, 15));
+
+        when(assetRepository.existsById(1L)).thenReturn(true);
+        when(repairRecordRepository.findByAssetIdOrderByRepairDateDesc(1L))
+                .thenReturn(List.of(record1, record2));
+
+        // Act
+        List<RepairResponse> results = repairService.getByAssetId(1L);
+
+        // Assert
+        assertNotNull(results);
+        assertEquals(2, results.size());
+        assertEquals(LocalDate.of(2026, 7, 20), results.get(0).getRepairDate());
+        assertEquals(LocalDate.of(2026, 7, 15), results.get(1).getRepairDate());
+        verify(repairRecordRepository).findByAssetIdOrderByRepairDateDesc(1L);
+    }
+
+    @Test
+    void testGetByAssetId_AssetNotFound_ThrowsException() {
+        // Arrange
+        when(assetRepository.existsById(999L)).thenReturn(false);
+
+        // Act & Assert
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> repairService.getByAssetId(999L));
+        assertEquals(400, exception.getCode());
+        assertEquals("资产不存在", exception.getMessage());
+        verify(repairRecordRepository, never()).findByAssetIdOrderByRepairDateDesc(anyLong());
+    }
+}

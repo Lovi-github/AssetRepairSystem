@@ -102,3 +102,153 @@ docs/
 
 - 项目图片统一存放于：`D:\Pictures\coding_img\asset_repair_imgs/`
 - 若未明确指定路径，默认使用上述目录。
+
+## 8. 环境问题排查手册（Agent 编码常见坑）
+
+> **目的：** 子 Agent 在编码和测试阶段反复遇到的环境相关问题汇总于此。每遇到一个新问题并解决后，追加到这个章节，避免后续 Agent 重复踩坑。
+
+### 8.1 Spring Boot 4 测试注解包路径变更
+
+Spring Boot 4.0.x 改变了测试注解的包路径，**必须使用新路径**，旧路径在 SB4 中不存在：
+
+| 注解 | ❌ 旧路径 (SB 3.x) | ✅ 新路径 (SB 4.x) |
+|------|-------------------|---------------------|
+| `@WebMvcTest` | `org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest` | `org.springframework.boot.**webmvc**.test.autoconfigure.WebMvcTest` |
+| `@DataJpaTest` | `org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest` | `org.springframework.boot.**data.jpa**.test.autoconfigure.DataJpaTest` |
+
+```java
+// ✅ 正确导入（后端所有 Controller 测试必须）:
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+
+// ✅ 正确导入（后端所有 Repository 测试必须）:
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+```
+
+### 8.2 Maven 全量测试 vs 模块测试隔离
+
+**问题：** 运行 `mvn test` 全量测试时，其他模块的测试可能因 Lombok 生成的内部类不一致而失败（如 `@Builder` 生成的 `AssetBuilder` 类在跨模块 ClassLoader 中加载异常），导致整个构建中断。
+
+**解决：** 验证单个模块时，**始终使用模块过滤**：
+```bash
+# ✅ 推荐 — 只跑当前模块测试
+mvn test -f backend -Dtest="com.assetrepair.system.{module}.**"
+
+# ⚠️ 保守 — 先 mvn compile 确认编译通过，再跑模块测试
+mvn compile -f backend && mvn test -f backend -Dtest="com.assetrepair.system.{module}.**"
+
+# ❌ 避免 — 全量测试容易因非本模块原因失败
+mvn test -f backend
+```
+
+### 8.3 TypeScript 6 兼容性
+
+TypeScript 6 中 `baseUrl` 已弃用，`vue-tsc -b` 模式会报错。在 `frontend/tsconfig.app.json` 中已添加：
+```json
+{
+  "compilerOptions": {
+    "ignoreDeprecations": "6.0"
+  }
+}
+```
+Agent 请勿删除此配置。新增 tsconfig 文件时也需同步添加。
+
+### 8.4 JWT 当前用户获取模式（Controller 标准写法）
+
+项目不使用 `@AuthenticationPrincipal` / `SecurityContextHolder`。所有 Controller 统一通过以下模式获取当前用户：
+
+```java
+@RestController
+@RequestMapping("/api/xxx")
+public class XxxController {
+
+    private final XxxService xxxService;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    // 构造函数注入
+    public XxxController(XxxService xxxService, JwtTokenProvider jwtTokenProvider) {
+        this.xxxService = xxxService;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
+
+    @GetMapping
+    public ApiResponse<?> list(@RequestHeader("Authorization") String authorization) {
+        // 标准模式：从 Header 提取 token → 解析 userId → 传入 Service
+        String token = authorization.substring(7); // 去掉 "Bearer " 前缀
+        Long userId = jwtTokenProvider.getUserIdFromToken(token);
+        // ... 调用 service 方法，传入 userId
+    }
+}
+```
+
+> **关键点：** `authorization.substring(7)` 去掉 "Bearer " 前缀（7 个字符），然后 `jwtTokenProvider.getUserIdFromToken(token)` 返回 Long 类型的 userId。
+
+### 8.5 前端 Axios 响应拦截器解包层级
+
+`frontend/src/api/request.ts` 的响应拦截器行为会影响 API 模块的返回值类型。Agent **在编写前端代码前必须先阅读 `src/api/request.ts`** 确认：
+
+- 当前实现：`response.data` 返回的是 `ApiResponse<T>` 整体对象（含 `code`/`message`/`data`）
+- 调用方需要手动取 `res.data` 来获取业务数据
+- Store 中 `login()` 需适配 `{ token, user }` 而非 `{ token, userInfo }`（后端 `/api/auth/login` 返回的 `data` 中字段名是 `user`）
+
+```typescript
+// ✅ 正确 — 注意后端字段名是 user 不是 userInfo
+const responseData = res.data || res
+token.value = responseData.token
+userInfo.value = responseData.user || responseData.userInfo  // 兼容两种格式
+```
+
+### 8.6 H2 测试数据库与 MySQL 枚举差异
+
+H2 不支持 MySQL 原生 `ENUM` 类型，但 JPA `@Enumerated(EnumType.STRING)` 会在两种数据库中都映射为 VARCHAR，对测试透明。
+
+- ✅ 在 Entity 中始终使用 `@Enumerated(EnumType.STRING)` + `@Column(length = ...)`
+- ⚠️ 直接在 SQL 中写 `enum('A','B','C')` 的 DDL 在 H2 中会失败，使用 JPA `ddl-auto: update` 自动建表即可避免此问题
+
+### 8.7 跨模块实体依赖 — 先占位后完善
+
+新开发的模块可能依赖尚未创建的实体（如 AssetService 需要 ChangeHistory、ReplacementService 需要 InventoryItem）。处理方法：
+
+1. **先检查目标实体是否已存在**（Glob 搜索 `**/entity/{EntityName}.java`）
+2. **若不存在**：在依赖模块中先创建一个**最小化实体**（只含基本字段 + @ManyToOne 关联），并创建对应的 Repository
+3. **若存在**：直接 import 使用
+
+```java
+// 最小化占位实体示例（在依赖模块的 entity/ 包下）:
+@Entity
+@Table(name = "change_history")
+@Data @NoArgsConstructor
+public class ChangeHistory {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @ManyToOne @JoinColumn(name = "asset_id", nullable = false)
+    private Asset asset;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "change_type", nullable = false, length = 20)
+    private ChangeType changeType;
+    
+    @Column(name = "change_content", nullable = false, length = 1000)
+    private String changeContent;
+    
+    @ManyToOne @JoinColumn(name = "operator_id", nullable = false)
+    private User operator;
+    
+    @Column(name = "operation_time", nullable = false)
+    private LocalDateTime operationTime;
+}
+```
+
+### 8.8 前端构建 vs 类型检查 — 分阶段验证
+
+在全部视图页面完成之前，`npm run build` 会因懒加载路由引用的视图文件不存在而失败：
+
+```bash
+# ✅ Phase 中期验证 — 仅类型检查（不触发文件解析）
+cd frontend && npx vue-tsc --noEmit
+
+# ⚠️ 全部视图完成后再跑 — 会检查所有 import 的文件是否存在
+cd frontend && npm run build
+```
+
+> Agent 验证前端产出时，只需保证 `vue-tsc --noEmit` 零错误即可。`npm run build` 在全部 14 个视图完成后再统一验证。

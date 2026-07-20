@@ -1,0 +1,187 @@
+package com.assetrepair.system.repair.controller;
+
+import com.assetrepair.system.common.BusinessException;
+import com.assetrepair.system.config.JwtTokenProvider;
+import com.assetrepair.system.repair.dto.RepairCreateRequest;
+import com.assetrepair.system.repair.dto.RepairResponse;
+import com.assetrepair.system.repair.service.RepairService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(RepairController.class)
+@AutoConfigureMockMvc(addFilters = false)
+class RepairControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private RepairService repairService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @BeforeEach
+    void setUp() {
+        when(jwtTokenProvider.getUserIdFromToken(anyString())).thenReturn(1L);
+    }
+
+    @Test
+    void testCreate_Success() throws Exception {
+        RepairCreateRequest request = RepairCreateRequest.builder()
+                .assetId(1L)
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .replacedParts("电源模块")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .build();
+
+        RepairResponse response = RepairResponse.builder()
+                .id(1L)
+                .asset(new RepairResponse.AssetInfo(1L, "PC-202607-001"))
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .replacedParts("电源模块")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(repairService.create(any(RepairCreateRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/repairs")
+                        .header("Authorization", "Bearer test-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.message").value("维修记录创建成功"))
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.faultDescription").value("无法开机"))
+                .andExpect(jsonPath("$.data.repairContent").value("更换电源"))
+                .andExpect(jsonPath("$.data.repairPerson").value("张三"))
+                .andExpect(jsonPath("$.data.asset.assetCode").value("PC-202607-001"));
+    }
+
+    @Test
+    void testCreate_ValidationFailure_MissingRequiredFields() throws Exception {
+        RepairCreateRequest request = RepairCreateRequest.builder()
+                .assetId(1L)
+                .faultDescription("无法开机")
+                .build();
+
+        mockMvc.perform(post("/api/repairs")
+                        .header("Authorization", "Bearer test-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("参数校验失败"));
+    }
+
+    @Test
+    void testList_Success() throws Exception {
+        RepairResponse item = RepairResponse.builder()
+                .id(1L)
+                .asset(new RepairResponse.AssetInfo(1L, "PC-202607-001"))
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        Page<RepairResponse> page = new PageImpl<>(
+                List.of(item), PageRequest.of(0, 10), 1);
+
+        when(repairService.list(any(), any(), any(), any(), any()))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/api/repairs/list")
+                        .header("Authorization", "Bearer test-token")
+                        .param("assetCode", "PC-2026")
+                        .param("repairPerson", "张三")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.content[0].id").value(1))
+                .andExpect(jsonPath("$.data.content[0].asset.assetCode").value("PC-202607-001"))
+                .andExpect(jsonPath("$.data.content[0].repairPerson").value("张三"))
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+    }
+
+    @Test
+    void testGetByAssetId_Success() throws Exception {
+        RepairResponse item1 = RepairResponse.builder()
+                .id(2L)
+                .asset(new RepairResponse.AssetInfo(1L, "PC-202607-001"))
+                .faultDescription("硬盘故障")
+                .repairContent("更换硬盘")
+                .repairPerson("李四")
+                .repairDate(LocalDate.of(2026, 7, 20))
+                .repairResult("已修复")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        RepairResponse item2 = RepairResponse.builder()
+                .id(1L)
+                .asset(new RepairResponse.AssetInfo(1L, "PC-202607-001"))
+                .faultDescription("无法开机")
+                .repairContent("更换电源")
+                .repairPerson("张三")
+                .repairDate(LocalDate.of(2026, 7, 15))
+                .repairResult("已修复")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(repairService.getByAssetId(1L)).thenReturn(List.of(item1, item2));
+
+        mockMvc.perform(get("/api/repairs/1")
+                        .header("Authorization", "Bearer test-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].id").value(2))
+                .andExpect(jsonPath("$.data[0].faultDescription").value("硬盘故障"))
+                .andExpect(jsonPath("$.data[1].id").value(1))
+                .andExpect(jsonPath("$.data[1].repairPerson").value("张三"));
+    }
+
+    @Test
+    void testGetByAssetId_NotFound() throws Exception {
+        when(repairService.getByAssetId(999L))
+                .thenThrow(new BusinessException("资产不存在"));
+
+        mockMvc.perform(get("/api/repairs/999")
+                        .header("Authorization", "Bearer test-token"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("资产不存在"));
+    }
+}
