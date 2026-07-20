@@ -1,5 +1,4 @@
 import request from './request'
-import type { UserInfo } from '@/types/user'
 
 /** 远程搜索用户（按姓名或用户名模糊匹配） */
 export function searchUsers(keyword: string) {

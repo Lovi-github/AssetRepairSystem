@@ -210,7 +210,15 @@ function syncUrl() {
 async function fetchData() {
   loading.value = true
   try {
-    const params: Record<string, unknown> = {
+    const params: {
+      page: number
+      size: number
+      keyword?: string
+      assetType?: string
+      status?: string
+      department?: string
+      warrantyExpiring?: boolean
+    } = {
       page: page.value - 1,
       size: size.value,
     }

@@ -183,9 +183,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Refresh } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { getMyApplications, getPendingApplications, approveApplication } from '@/api/application'
+import { getMyApplications, getPendingApplications } from '@/api/application'
 import type { ApplicationItem } from '@/types/application'
 import { applicationStatusLabel, formatDateTime } from '@/utils/format'
 import StatusTag from '@/components/StatusTag.vue'
@@ -214,7 +213,7 @@ const statusFilter = ref('')
 async function fetchMyApplications() {
   myLoading.value = true
   try {
-    const params: Record<string, unknown> = {
+    const params: { page: number; size: number; status?: string } = {
       page: myPage.value - 1,
       size: mySize.value,
     }

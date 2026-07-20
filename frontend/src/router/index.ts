@@ -116,6 +116,11 @@ router.beforeEach((to, _from, next) => {
   const token = localStorage.getItem('token')
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
 
+  // 设置页面标题
+  if (to.meta?.title) {
+    document.title = to.meta.title as string
+  }
+
   // 公开页面直接放行
   if (to.meta.public) {
     if (token && (to.path === '/login' || to.path === '/register')) {

@@ -208,7 +208,7 @@ import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { assignAsset, returnAsset, getPendingReclaims, confirmReclaim } from '@/api/allocation'
-import { searchUsers } from '@/api/user'
+import { searchUsers as searchUsersApi } from '@/api/user'
 import { getAssetList } from '@/api/asset'
 import type { AssetListItem } from '@/types/asset'
 import type { UserInfo } from '@/types/user'
@@ -265,7 +265,7 @@ const userOptions = ref<UserInfo[]>([])
 async function searchUsers(query: string) {
   userSearchLoading.value = true
   try {
-    const res = await searchUsers(query || '')
+    const res = await searchUsersApi(query || '')
     const data = res.data as UserInfo[]
     userOptions.value = data || []
   } catch {

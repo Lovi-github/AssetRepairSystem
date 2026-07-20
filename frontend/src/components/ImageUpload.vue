@@ -50,7 +50,6 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const uploadRef = ref()
 const previewVisible = ref(false)
 const errorText = ref('')
 

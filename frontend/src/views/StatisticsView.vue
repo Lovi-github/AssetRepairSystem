@@ -129,7 +129,7 @@ import {
   WarningFilled,
 } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
-import type { InventoryItem, ComponentType } from '@/types/inventory'
+import type { InventoryItem } from '@/types/inventory'
 import type { AssetListItem } from '@/types/asset'
 
 /** 组件类型中文映射 */

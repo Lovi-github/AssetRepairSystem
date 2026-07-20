@@ -263,7 +263,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import { getInventoryList, createInventoryItem, updateInventoryItem, getInventoryTransactions } from '@/api/inventory'
@@ -442,7 +442,13 @@ async function handleRowClick(row: InventoryItem) {
 async function fetchData() {
   loading.value = true
   try {
-    const params: Record<string, unknown> = {
+    const params: {
+      page: number
+      size: number
+      keyword?: string
+      componentType?: string
+      source?: string
+    } = {
       page: page.value - 1,
       size: size.value,
     }

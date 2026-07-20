@@ -29,16 +29,16 @@
           <el-descriptions-item label="显卡">{{ asset.specGpu || '-' }}</el-descriptions-item>
           <el-descriptions-item label="部门">{{ asset.department }}</el-descriptions-item>
           <el-descriptions-item label="领用人">{{ asset.currentUser?.realName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="领用日期">{{ formatDate(asset.assignDate) }}</el-descriptions-item>
+          <el-descriptions-item label="领用日期">{{ formatDate(asset.assignDate || '') }}</el-descriptions-item>
           <el-descriptions-item label="签字状态">
             <el-tag :type="asset.signStatus === 'SIGNED' ? 'success' : 'info'" size="small">
               {{ asset.signStatus === 'SIGNED' ? '已签字' : '未签字' }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="登记人">{{ asset.registeredBy?.realName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="登记时间">{{ formatDateTime(asset.registeredDate) }}</el-descriptions-item>
-          <el-descriptions-item label="生产日期">{{ formatDate(asset.productionDate) }}</el-descriptions-item>
-          <el-descriptions-item label="保修截止">{{ formatDate(asset.warrantyEndDate) }}</el-descriptions-item>
+          <el-descriptions-item label="登记时间">{{ formatDateTime(asset.registeredDate || '') }}</el-descriptions-item>
+          <el-descriptions-item label="生产日期">{{ formatDate(asset.productionDate || '') }}</el-descriptions-item>
+          <el-descriptions-item label="保修截止">{{ formatDate(asset.warrantyEndDate || '') }}</el-descriptions-item>
           <el-descriptions-item label="系统编号">{{ asset.assetCode }}</el-descriptions-item>
           <el-descriptions-item label="签收照片">
             <el-image

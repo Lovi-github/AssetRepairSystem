@@ -39,20 +39,20 @@
         </template>
         <div class="spec-grid">
           <template v-if="hasSpec">
-            <div v-if="selectedAsset.specCpu" class="spec-item">
-              <span class="spec-label">CPU：</span><span>{{ selectedAsset.specCpu }}</span>
+            <div v-if="specCpu" class="spec-item">
+              <span class="spec-label">CPU：</span><span>{{ specCpu }}</span>
             </div>
-            <div v-if="selectedAsset.specMemory" class="spec-item">
-              <span class="spec-label">内存：</span><span>{{ selectedAsset.specMemory }}</span>
+            <div v-if="specMemory" class="spec-item">
+              <span class="spec-label">内存：</span><span>{{ specMemory }}</span>
             </div>
-            <div v-if="selectedAsset.specDisk" class="spec-item">
-              <span class="spec-label">硬盘：</span><span>{{ selectedAsset.specDisk }}</span>
+            <div v-if="specDisk" class="spec-item">
+              <span class="spec-label">硬盘：</span><span>{{ specDisk }}</span>
             </div>
-            <div v-if="selectedAsset.specMotherboard" class="spec-item">
-              <span class="spec-label">主板：</span><span>{{ selectedAsset.specMotherboard }}</span>
+            <div v-if="specMotherboard" class="spec-item">
+              <span class="spec-label">主板：</span><span>{{ specMotherboard }}</span>
             </div>
-            <div v-if="selectedAsset.specGpu" class="spec-item">
-              <span class="spec-label">显卡：</span><span>{{ selectedAsset.specGpu }}</span>
+            <div v-if="specGpu" class="spec-item">
+              <span class="spec-label">显卡：</span><span>{{ specGpu }}</span>
             </div>
           </template>
           <el-empty v-else description="无规格信息" :image-size="60" />
@@ -193,15 +193,12 @@
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores/user'
 import { getAssetList } from '@/api/asset'
 import { createReplacement, getReplacementHistory } from '@/api/replacement'
 import type { AssetListItem } from '@/types/asset'
 import type { ReplacementItem, ReplacementCreateForm } from '@/types/replacement'
 import type { FormInstance, FormRules } from 'element-plus'
 import { assetTypeLabel, formatDateTime } from '@/utils/format'
-
-const userStore = useUserStore()
 
 const pageLoading = ref(false)
 const formRef = ref<FormInstance>()
@@ -210,11 +207,13 @@ const formRef = ref<FormInstance>()
 const assetOptions = ref<AssetListItem[]>([])
 const selectedAsset = ref<AssetListItem | null>(null)
 
-const hasSpec = computed(() => {
-  if (!selectedAsset.value) return false
-  const a = selectedAsset.value as any
-  return !!(a.specCpu || a.specMemory || a.specDisk || a.specMotherboard || a.specGpu)
-})
+const assetData = computed(() => selectedAsset.value as Record<string, any> | null)
+const specCpu = computed(() => assetData.value?.specCpu ?? '')
+const specMemory = computed(() => assetData.value?.specMemory ?? '')
+const specDisk = computed(() => assetData.value?.specDisk ?? '')
+const specMotherboard = computed(() => assetData.value?.specMotherboard ?? '')
+const specGpu = computed(() => assetData.value?.specGpu ?? '')
+const hasSpec = computed(() => !!(specCpu.value || specMemory.value || specDisk.value || specMotherboard.value || specGpu.value))
 
 async function searchAsset(query: string) {
   if (!query || query.trim() === '') {
