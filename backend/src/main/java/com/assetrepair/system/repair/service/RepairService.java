@@ -76,7 +76,7 @@ public class RepairService {
             }
 
             if (StringUtils.hasText(repairPerson)) {
-                predicates.add(cb.equal(root.get("repairPerson"), repairPerson));
+                predicates.add(cb.like(root.get("repairPerson"), "%" + repairPerson + "%"));
             }
 
             if (repairDateStart != null) {
