@@ -66,16 +66,23 @@ public class ApplicationService {
         return applications.map(this::toResponse);
     }
 
-    public List<ApplicationResponse> getPendingByDept(Long leaderId) {
-        User leader = userRepository.findById(leaderId)
+    public List<ApplicationResponse> getPendingByDept(Long userId) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException("用户不存在"));
 
-        if (leader.getRole() != UserRole.DEPT_LEADER) {
+        List<Application> applications;
+        if (user.getRole() == UserRole.IT_ADMIN) {
+            // IT_ADMIN sees all pending applications across all departments
+            applications = applicationRepository
+                    .findByStatus(ApplicationStatus.PENDING, Pageable.unpaged())
+                    .getContent();
+        } else if (user.getRole() == UserRole.DEPT_LEADER) {
+            // DEPT_LEADER sees only their own department's pending applications
+            applications = applicationRepository
+                    .findByStatusAndApplicant_Department(ApplicationStatus.PENDING, user.getDepartment());
+        } else {
             throw new BusinessException(403, "无权限执行此操作");
         }
-
-        List<Application> applications = applicationRepository
-                .findByStatusAndApplicant_Department(ApplicationStatus.PENDING, leader.getDepartment());
 
         return applications.stream()
                 .map(this::toResponse)
@@ -87,7 +94,7 @@ public class ApplicationService {
         User approver = userRepository.findById(approverId)
                 .orElseThrow(() -> new BusinessException("用户不存在"));
 
-        if (approver.getRole() != UserRole.DEPT_LEADER) {
+        if (approver.getRole() != UserRole.DEPT_LEADER && approver.getRole() != UserRole.IT_ADMIN) {
             throw new BusinessException(403, "无权限执行此操作");
         }
 
