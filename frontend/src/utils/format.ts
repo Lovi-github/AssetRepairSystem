@@ -63,6 +63,28 @@ export function changeTypeLabel(type: string): string {
   return map[type] || type
 }
 
+export function componentTypeLabel(type: string): string {
+  const map: Record<string, string> = {
+    KEYBOARD: '键盘',
+    MOUSE: '鼠标',
+    MEMORY: '内存',
+    DISK: '硬盘',
+    MOTHERBOARD: '主板',
+    CPU: 'CPU',
+    GPU: '显卡',
+    OTHER: '其他',
+  }
+  return map[type] || type
+}
+
+export function inventorySourceLabel(source: string): string {
+  const map: Record<string, string> = {
+    PURCHASED: '采购入库',
+    RECYCLED: '回收入库',
+  }
+  return map[source] || source
+}
+
 export function assetTypeLabel(type: string): string {
   const map: Record<string, string> = {
     DESKTOP: '台式机',
