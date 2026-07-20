@@ -56,7 +56,7 @@ const routes: RouteRecordRaw[] = [
     path: '/applications/new',
     name: 'ApplicationCreate',
     component: () => import('@/views/ApplicationFormView.vue'),
-    meta: { title: '提交申请', requiresAuth: true, roles: ['EMPLOYEE', 'DEPT_LEADER'] },
+    meta: { title: '提交申请', requiresAuth: true, roles: ['EMPLOYEE', 'DEPT_LEADER', 'IT_ADMIN'] },
   },
   {
     path: '/allocations',

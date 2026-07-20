@@ -46,8 +46,8 @@
           />
         </el-form-item>
 
-        <!-- 审批人选择 — 普通员工选本部门领导，部门领导选IT管理员 -->
-        <el-form-item v-if="!userStore.isITAdmin" label="审批人" prop="approverId">
+        <!-- 审批人选择 — 普通员工选本部门领导，部门领导选IT管理员，信息部成员自动通过 -->
+        <el-form-item v-if="!autoApprove" label="审批人" prop="approverId">
           <el-select
             v-model="form.approverId"
             placeholder="请选择审批人"
@@ -66,9 +66,9 @@
           </div>
         </el-form-item>
 
-        <el-form-item v-if="userStore.isITAdmin">
+        <el-form-item v-if="autoApprove">
           <el-alert
-            title="IT管理员申请资产无需审批，提交后将自动通过并进入执行状态"
+            title="信息部成员申请资产无需审批，提交后将自动通过并进入执行状态"
             type="info"
             :closable="false"
             show-icon
@@ -106,6 +106,10 @@ const submitting = ref(false)
 const loadingApprovers = ref(false)
 const approverOptions = ref<UserInfo[]>([])
 
+// IT部门成员（信息部）无需审批，自动通过
+const isITDepartment = computed(() => userStore.userInfo?.department === '信息部')
+const autoApprove = computed(() => userStore.isITAdmin || isITDepartment.value)
+
 const form = reactive<ApplicationCreateForm>({
   brandRequested: '',
   specRequested: '',
@@ -127,17 +131,17 @@ const formRules = computed<FormRules>(() => {
       { max: 300, message: '申请理由不超过 300 个字符', trigger: 'blur' },
     ],
   }
-  // 非IT管理员必须选择审批人
-  if (!userStore.isITAdmin) {
+  // 非信息部成员必须选择审批人
+  if (!autoApprove.value) {
     rules.approverId = [
-      { required: true, message: '请选择审批人', trigger: 'change' },
+      { required: true, message: '请选择审批人', trigger: ['change', 'blur'] },
     ]
   }
   return rules
 })
 
 async function loadApprovers() {
-  if (userStore.isITAdmin) return // IT管理员无需选择审批人
+  if (autoApprove.value) return // 信息部成员无需选择审批人
   loadingApprovers.value = true
   try {
     const res = await getActiveUsers()

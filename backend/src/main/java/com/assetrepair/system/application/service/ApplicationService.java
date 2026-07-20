@@ -41,12 +41,12 @@ public class ApplicationService {
                 .reason(request.getReason())
                 .build();
 
-        if (applicant.getRole() == UserRole.IT_ADMIN) {
-            // IT管理员申请资产无需审批，直接进入执行中状态
+        if (applicant.getRole() == UserRole.IT_ADMIN || "信息部".equals(applicant.getDepartment())) {
+            // IT管理员或信息部成员申请资产无需审批，直接进入执行中状态
             application.setStatus(ApplicationStatus.EXECUTING);
             application.setApprover(applicant);
             application.setApproveDate(java.time.LocalDateTime.now());
-            application.setApproveComment("IT管理员申请，自动通过");
+            application.setApproveComment("信息部成员申请，自动通过");
         } else if (applicant.getRole() == UserRole.EMPLOYEE) {
             // 普通员工必须选择本部门领导作为审批人
             if (request.getApproverId() == null) {
@@ -57,7 +57,7 @@ public class ApplicationService {
             if (approver.getRole() != UserRole.DEPT_LEADER) {
                 throw new BusinessException("审批人必须是部门领导");
             }
-            if (!applicant.getDepartment().equals(approver.getDepartment())) {
+            if (!java.util.Objects.equals(applicant.getDepartment(), approver.getDepartment())) {
                 throw new BusinessException("审批人必须与您同属一个部门");
             }
             application.setStatus(ApplicationStatus.PENDING);
@@ -105,8 +105,8 @@ public class ApplicationService {
                 .orElseThrow(() -> new BusinessException("用户不存在"));
 
         List<Application> applications;
-        if (user.getRole() == UserRole.IT_ADMIN) {
-            // IT_ADMIN sees all pending applications across all departments
+        if (user.getRole() == UserRole.IT_ADMIN || "信息部".equals(user.getDepartment())) {
+            // IT_ADMIN or IT department members see all pending applications across all departments
             applications = applicationRepository
                     .findByStatus(ApplicationStatus.PENDING, Pageable.unpaged())
                     .getContent();
@@ -115,7 +115,8 @@ public class ApplicationService {
             applications = applicationRepository
                     .findByStatusAndApplicant_Department(ApplicationStatus.PENDING, user.getDepartment());
         } else {
-            throw new BusinessException(403, "无权限执行此操作");
+            // EMPLOYEE role returns empty list (no permission to see pending)
+            applications = List.of();
         }
 
         return applications.stream()

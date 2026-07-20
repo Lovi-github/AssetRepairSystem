@@ -151,9 +151,11 @@ async function fetchStats() {
       )
     }
 
-    tasks.push(
-      getPendingApplications({ page: 0, size: 1 }).catch(() => ({ data: { totalElements: 0 } })),
-    )
+    if (userStore.isITAdmin || userStore.isDeptLeader) {
+      tasks.push(
+        getPendingApplications({ page: 0, size: 1 }).catch(() => ({ data: { totalElements: 0 } })),
+      )
+    }
 
     const [totalRes, inStockRes, assignedRes, ...rest] = await Promise.all(tasks)
 
@@ -165,7 +167,7 @@ async function fetchStats() {
       const pendingRes = rest[0]
       pendingReclaim.value = (pendingRes as any).data?.totalElements ?? 0
       pendingApplications.value = (rest[1] as any).data?.totalElements ?? 0
-    } else {
+    } else if (userStore.isDeptLeader) {
       pendingApplications.value = (rest[0] as any).data?.totalElements ?? 0
     }
 
