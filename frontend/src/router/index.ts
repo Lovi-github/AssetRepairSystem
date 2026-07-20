@@ -134,10 +134,10 @@ router.beforeEach((to, _from, next) => {
     return next('/login')
   }
 
-  // 角色权限检查
+  // 角色权限检查 — IT_ADMIN 是最高权限，可访问所有页面
   if (to.meta.roles && Array.isArray(to.meta.roles)) {
     const userRole = userInfo?.role
-    if (userRole && !(to.meta.roles as string[]).includes(userRole)) {
+    if (userRole && userRole !== 'IT_ADMIN' && !(to.meta.roles as string[]).includes(userRole)) {
       return next('/403')
     }
   }
