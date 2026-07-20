@@ -10,14 +10,14 @@
     <el-row :gutter="16" class="stats-row">
       <el-col :xs="24" :sm="12" :lg="6">
         <StatCard
-          title="资产总数"
+          :title="userStore.isITAdmin ? '资产总数' : '我的资产'"
           :value="totalAssets"
           :icon="Monitor"
           color="#409EFF"
           :loading="loading"
         />
       </el-col>
-      <el-col :xs="24" :sm="12" :lg="6">
+      <el-col v-if="userStore.isITAdmin" :xs="24" :sm="12" :lg="6">
         <StatCard
           title="在库资产"
           :value="inStockAssets"
