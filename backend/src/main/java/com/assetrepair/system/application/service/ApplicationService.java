@@ -39,8 +39,42 @@ public class ApplicationService {
                 .brandRequested(request.getBrandRequested())
                 .specRequested(request.getSpecRequested())
                 .reason(request.getReason())
-                .status(ApplicationStatus.PENDING)
                 .build();
+
+        if (applicant.getRole() == UserRole.IT_ADMIN) {
+            // IT管理员申请资产无需审批，直接进入执行中状态
+            application.setStatus(ApplicationStatus.EXECUTING);
+            application.setApprover(applicant);
+            application.setApproveDate(java.time.LocalDateTime.now());
+            application.setApproveComment("IT管理员申请，自动通过");
+        } else if (applicant.getRole() == UserRole.EMPLOYEE) {
+            // 普通员工必须选择本部门领导作为审批人
+            if (request.getApproverId() == null) {
+                throw new BusinessException("请选择审批人");
+            }
+            User approver = userRepository.findById(request.getApproverId())
+                    .orElseThrow(() -> new BusinessException("审批人不存在"));
+            if (approver.getRole() != UserRole.DEPT_LEADER) {
+                throw new BusinessException("审批人必须是部门领导");
+            }
+            if (!applicant.getDepartment().equals(approver.getDepartment())) {
+                throw new BusinessException("审批人必须与您同属一个部门");
+            }
+            application.setStatus(ApplicationStatus.PENDING);
+            application.setApprover(approver);
+        } else if (applicant.getRole() == UserRole.DEPT_LEADER) {
+            // 部门领导必须选择IT管理员作为审批人
+            if (request.getApproverId() == null) {
+                throw new BusinessException("请选择审批人");
+            }
+            User approver = userRepository.findById(request.getApproverId())
+                    .orElseThrow(() -> new BusinessException("审批人不存在"));
+            if (approver.getRole() != UserRole.IT_ADMIN) {
+                throw new BusinessException("部门领导申请需选择IT管理员审批");
+            }
+            application.setStatus(ApplicationStatus.PENDING);
+            application.setApprover(approver);
+        }
 
         application = applicationRepository.save(application);
         return toResponse(application);

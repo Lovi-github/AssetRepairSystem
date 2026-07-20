@@ -126,15 +126,18 @@ class ApplicationServiceTest {
     void testCreate_Success() {
         // Arrange
         User employee = createEmployee(1L, "技术部");
+        User leader = createLeader(2L, "技术部");
         ApplicationCreateRequest request = ApplicationCreateRequest.builder()
                 .brandRequested("Dell")
                 .specRequested("i7-10700, 16GB, 512GB SSD")
                 .reason("工作需求")
+                .approverId(2L) // 普通员工必须选择本部门领导
                 .build();
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(employee));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(leader));
 
-        Application saved = createApplication(1L, employee, ApplicationStatus.PENDING, null, null, null);
+        Application saved = createApplication(1L, employee, ApplicationStatus.PENDING, leader, null, null);
         when(applicationRepository.save(any(Application.class))).thenReturn(saved);
 
         // Act

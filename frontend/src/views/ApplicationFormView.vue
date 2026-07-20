@@ -46,6 +46,35 @@
           />
         </el-form-item>
 
+        <!-- 审批人选择 — 普通员工选本部门领导，部门领导选IT管理员 -->
+        <el-form-item v-if="!userStore.isITAdmin" label="审批人" prop="approverId">
+          <el-select
+            v-model="form.approverId"
+            placeholder="请选择审批人"
+            style="width: 100%"
+            :loading="loadingApprovers"
+          >
+            <el-option
+              v-for="approver in approverOptions"
+              :key="approver.id"
+              :label="`${approver.realName} (${approver.department})`"
+              :value="approver.id"
+            />
+          </el-select>
+          <div class="form-tip">
+            普通员工请选择本部门领导审批；部门领导请选择信息部IT管理员审批
+          </div>
+        </el-form-item>
+
+        <el-form-item v-if="userStore.isITAdmin">
+          <el-alert
+            title="IT管理员申请资产无需审批，提交后将自动通过并进入执行状态"
+            type="info"
+            :closable="false"
+            show-icon
+          />
+        </el-form-item>
+
         <el-form-item>
           <div class="form-actions">
             <el-button type="primary" :loading="submitting" @click="handleSubmit">
@@ -60,35 +89,74 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { createApplication } from '@/api/application'
+import { getActiveUsers } from '@/api/auth'
+import { useUserStore } from '@/stores/user'
 import type { ApplicationCreateForm } from '@/types/application'
+import type { UserInfo } from '@/types/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 const formRef = ref<FormInstance>()
 const submitting = ref(false)
+const loadingApprovers = ref(false)
+const approverOptions = ref<UserInfo[]>([])
 
 const form = reactive<ApplicationCreateForm>({
   brandRequested: '',
   specRequested: '',
   reason: '',
+  approverId: undefined,
 })
 
-const formRules: FormRules = {
-  brandRequested: [
-    { required: true, message: '请输入品牌需求', trigger: 'blur' },
-    { max: 100, message: '品牌需求不超过 100 个字符', trigger: 'blur' },
-  ],
-  specRequested: [
-    { required: true, message: '请输入规格需求', trigger: 'blur' },
-    { max: 500, message: '规格需求不超过 500 个字符', trigger: 'blur' },
-  ],
-  reason: [
-    { max: 300, message: '申请理由不超过 300 个字符', trigger: 'blur' },
-  ],
+const formRules = computed<FormRules>(() => {
+  const rules: FormRules = {
+    brandRequested: [
+      { required: true, message: '请输入品牌需求', trigger: 'blur' },
+      { max: 100, message: '品牌需求不超过 100 个字符', trigger: 'blur' },
+    ],
+    specRequested: [
+      { required: true, message: '请输入规格需求', trigger: 'blur' },
+      { max: 500, message: '规格需求不超过 500 个字符', trigger: 'blur' },
+    ],
+    reason: [
+      { max: 300, message: '申请理由不超过 300 个字符', trigger: 'blur' },
+    ],
+  }
+  // 非IT管理员必须选择审批人
+  if (!userStore.isITAdmin) {
+    rules.approverId = [
+      { required: true, message: '请选择审批人', trigger: 'change' },
+    ]
+  }
+  return rules
+})
+
+async function loadApprovers() {
+  if (userStore.isITAdmin) return // IT管理员无需选择审批人
+  loadingApprovers.value = true
+  try {
+    const res = await getActiveUsers()
+    const users = res.data || []
+    if (userStore.isDeptLeader) {
+      // 部门领导只能选择IT管理员作为审批人
+      approverOptions.value = users.filter((u: UserInfo) => u.role === 'IT_ADMIN')
+    } else {
+      // 普通员工只能选择本部门的部门领导
+      const userDept = userStore.userInfo?.department
+      approverOptions.value = users.filter(
+        (u: UserInfo) => u.role === 'DEPT_LEADER' && u.department === userDept
+      )
+    }
+  } catch {
+    // Error handled by axios interceptor
+  } finally {
+    loadingApprovers.value = false
+  }
 }
 
 async function handleSubmit() {
@@ -101,6 +169,7 @@ async function handleSubmit() {
       brandRequested: form.brandRequested.trim(),
       specRequested: form.specRequested.trim(),
       reason: form.reason.trim(),
+      approverId: form.approverId,
     })
     ElMessage.success('申请已提交，等待审批')
     router.push('/applications')
@@ -114,6 +183,10 @@ async function handleSubmit() {
 function handleCancel() {
   router.push('/applications')
 }
+
+onMounted(() => {
+  loadApprovers()
+})
 </script>
 
 <style scoped>

@@ -19,4 +19,7 @@ public class ApplicationCreateRequest {
     private String specRequested;
 
     private String reason;
+
+    /** 审批人ID：普通员工选本部门领导，部门领导选IT管理员，IT管理员可不填（自动通过） */
+    private Long approverId;
 }

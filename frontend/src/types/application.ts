@@ -24,6 +24,8 @@ export interface ApplicationCreateForm {
   brandRequested: string
   specRequested: string
   reason: string
+  /** 审批人ID：普通员工选本部门领导，部门领导选IT管理员，IT管理员可不填 */
+  approverId?: number
 }
 
 /** 审批表单 */
