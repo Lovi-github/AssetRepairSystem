@@ -12,6 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -94,5 +96,24 @@ public class AuthService {
         // 注意：将用户名下 ASSIGNED 资产标记为 PENDING_RECLAIM 的逻辑需要 AssetRepository
         // 此处返回 0，等 Asset 模块实现后再通过 AOP 或直接调用来完善
         return 0;
+    }
+
+    /** 按关键字模糊搜索用户（用户名或真实姓名） */
+    public List<UserInfo> searchUsers(String keyword) {
+        List<User> users;
+        if (keyword == null || keyword.isBlank()) {
+            users = userRepository.findByStatus(UserStatus.ACTIVE);
+        } else {
+            String pattern = keyword.trim();
+            users = userRepository
+                    .findByUsernameContainingIgnoreCaseOrRealNameContainingIgnoreCase(pattern, pattern);
+        }
+        return users.stream().map(UserInfo::fromEntity).toList();
+    }
+
+    /** 获取所有活跃用户 */
+    public List<UserInfo> getActiveUsers() {
+        List<User> users = userRepository.findByStatus(UserStatus.ACTIVE);
+        return users.stream().map(UserInfo::fromEntity).toList();
     }
 }

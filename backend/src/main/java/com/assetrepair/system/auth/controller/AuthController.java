@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -39,5 +41,19 @@ public class AuthController {
         Long userId = (Long) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         int count = authService.resign(userId);
         return ApiResponse.success(count);
+    }
+
+    /** 远程搜索用户（按用户名或真实姓名模糊匹配），keyword 为空时返回所有活跃用户 */
+    @GetMapping("/users/search")
+    public ApiResponse<List<UserInfo>> searchUsers(@RequestParam(required = false) String keyword) {
+        List<UserInfo> users = authService.searchUsers(keyword);
+        return ApiResponse.success(users);
+    }
+
+    /** 获取所有活跃用户 */
+    @GetMapping("/users/active")
+    public ApiResponse<List<UserInfo>> getActiveUsers() {
+        List<UserInfo> users = authService.getActiveUsers();
+        return ApiResponse.success(users);
     }
 }
