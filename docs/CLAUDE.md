@@ -252,3 +252,45 @@ cd frontend && npm run build
 ```
 
 > Agent 验证前端产出时，只需保证 `vue-tsc --noEmit` 零错误即可。`npm run build` 在全部 14 个视图完成后再统一验证。
+
+### 8.9 CORS 跨域配置（SecurityConfig 必须项）
+
+前端 (localhost:5173/5174) → 后端 (localhost:8080) 属跨域请求，**SecurityConfig 必须配置 CORS**，否则浏览器拦截所有请求：
+
+```java
+// SecurityConfig.java — 添加 CorsConfigurationSource Bean + .cors() 配置
+@Bean
+public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration configuration = new CorsConfiguration();
+    configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:5174"));
+    configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    configuration.setAllowedHeaders(List.of("*"));
+    configuration.setAllowCredentials(true);
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", configuration);
+    return source;
+}
+
+// filterChain 中添加: .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+```
+
+### 8.10 Hibernate 7.x 兼容性 (MySQL)
+
+Spring Boot 4.0.7 捆绑 Hibernate 7.1.8，与旧版有两处不兼容：
+
+| 问题 | 旧值 | 新值 |
+|------|------|------|
+| JDBC 编码 | `characterEncoding=utf8mb4` | `characterEncoding=UTF-8` |
+| Dialect 类 | `org.hibernate.dialect.MySQL8Dialect` | `org.hibernate.dialect.MySQLDialect` |
+
+`MySQL8Dialect` 在 Hibernate 7.x 中已移除，使用通用 `MySQLDialect` 即可自动检测版本。
+
+### 8.11 验证后端是否启动
+
+```bash
+# 检查端口是否被监听
+netstat -ano | grep ":8080" | grep "LISTENING"
+
+# curl 测试（403=正常启动且有安全拦截，000=未启动）
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator
+```
