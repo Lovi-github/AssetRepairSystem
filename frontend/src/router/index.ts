@@ -74,7 +74,7 @@ const routes: RouteRecordRaw[] = [
     path: '/repairs',
     name: 'RepairList',
     component: () => import('@/views/RepairListView.vue'),
-    meta: { title: '维修记录', requiresAuth: true },
+    meta: { title: '维修记录', requiresAuth: true, roles: ['IT_ADMIN'] },
   },
   {
     path: '/repairs/new',

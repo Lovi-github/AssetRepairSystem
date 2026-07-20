@@ -30,13 +30,13 @@
             <el-menu-item index="/replacements" v-if="userStore.isITAdmin">
               <span>🔄 部件替换</span>
             </el-menu-item>
-            <el-menu-item index="/repairs">
+            <el-menu-item index="/repairs" v-if="userStore.isITAdmin">
               <span>🔧 维修记录</span>
             </el-menu-item>
             <el-menu-item index="/inventory" v-if="userStore.isITAdmin">
               <span>📦 零部件库存</span>
             </el-menu-item>
-            <el-menu-item index="/statistics">
+            <el-menu-item index="/statistics" v-if="userStore.isITAdmin">
               <span>📊 数据统计</span>
             </el-menu-item>
           </el-menu>
