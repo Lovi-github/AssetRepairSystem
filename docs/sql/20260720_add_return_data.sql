@@ -15,16 +15,16 @@ USE asset_repair_db;
 INSERT INTO allocation_record (id, asset_id, user_id, type, operation_date, sign_image, handler_id, remark) VALUES
 
 -- 员工主动归还：旧键盘换新
-(9, 13, 8, 'RETURN', '2026-07-15', NULL, 1, '周丽归还旧 Magic Keyboard，已换新 Cherry 键盘'),
+(10, 13, 8, 'RETURN', '2026-07-15', NULL, 1, '周丽归还旧 Magic Keyboard，已换新 Cherry 键盘'),
 
 -- 员工主动归还：离职前主动交还（与回收不同，这是员工主动）
-(10, 11, 5, 'RETURN', '2026-07-19', NULL, 2, '张三主动归还鼠标，配合离职流程'),
+(11, 11, 5, 'RETURN', '2026-07-19', NULL, 2, '张三主动归还鼠标，配合离职流程'),
 
 -- 部门领导主动归还旧显示器升级
-(11, 10, 4, 'RETURN', '2026-07-05', NULL, 1, '刘芳主动归还旧 Samsung 显示器，升级 4K Dell'),
+(12, 10, 4, 'RETURN', '2026-07-05', NULL, 1, '刘芳主动归还旧 Samsung 显示器，升级 4K Dell'),
 
 -- 员工主动归还笔记本电脑（转用台式机）
-(12, 7, 6, 'RETURN', '2026-07-12', NULL, 2, '赵敏归还 Dell XPS 笔记本，转用台式机');
+(13, 7, 6, 'RETURN', '2026-07-12', NULL, 2, '赵敏归还 Dell XPS 笔记本，转用台式机');
 
 -- ============================================================
 -- 同步补充变更记录 (change_history)
