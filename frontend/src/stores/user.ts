@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { UserInfo, LoginRequest, LoginResponse } from '@/types/user'
+import type { UserInfo, LoginRequest } from '@/types/user'
 import { login as loginApi, getCurrentUser } from '@/api/auth'
 
 export const useUserStore = defineStore('user', () => {
@@ -16,8 +16,9 @@ export const useUserStore = defineStore('user', () => {
 
   async function login(credentials: LoginRequest): Promise<void> {
     const res = await loginApi(credentials) as any
-    token.value = res.token || (res as any).data?.token
-    userInfo.value = res.userInfo || (res as any).data?.userInfo
+    const responseData = res.data || res
+    token.value = responseData.token
+    userInfo.value = responseData.user || responseData.userInfo
     localStorage.setItem('token', token.value)
     localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
   }
