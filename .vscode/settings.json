@@ -1,0 +1,10 @@
+{
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "claude.vscode.notifications.showForApproval": true,
+    "claude.vscode.notifications.enabled": true,
+    "claude.vscode.notifications.sound.enabled": true,
+    "claude.vscode.notifications.sound.onApprovalNeeded": true,
+    "claude.vscode.notifications.sound.onStop": true,
+    "claude.vscode.notifications.sound.onSubagentStop": true,
+    "java.compile.nullAnalysis.mode": "automatic"
+}

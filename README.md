@@ -47,8 +47,8 @@ AssetRepairSystem/
 
 | 文档 | 说明 |
 |------|------|
-| [proposal.md](./proposal.md) | **需求文档** — 功能清单、业务规则、用户角色、非功能性需求 |
-| [CLAUDE.md](./CLAUDE.md) | **工程规范** — 数据库规范、Git 提交规范、文档索引 |
+| [proposal.md](./docs/proposal.md) | **需求文档** — 功能清单、业务规则、用户角色、非功能性需求 |
+| [CLAUDE.md](./docs/CLAUDE.md) | **工程规范** — 数据库规范、Git 提交规范、文档索引 |
 
 ## 文件存储配置
 

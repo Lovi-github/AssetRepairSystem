@@ -42,7 +42,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content '.claude/hooks/notify.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content 'D:\\Documents\\code_hub\\Active_AI_Projects\\AssetRepairSystem_cc\\.claude\\hooks\\notify.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content 'D:\\Documents\\code_hub\\Active_AI_Projects\\AssetRepairSystem_cc\\.claude\\hooks\\subagent-stop.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
           }
         ]
       }
@@ -53,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content '.claude/hooks/stop.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Get-Content 'D:\\Documents\\code_hub\\Active_AI_Projects\\AssetRepairSystem_cc\\.claude\\hooks\\stop.ps1' -Encoding UTF8 -Raw | Invoke-Expression\""
           }
         ]
       }

@@ -1,3 +1,5 @@
+# === 声音3：主Agent（整个对话）完成 ===
+# 四连升调（庄重结束感，与子Agent区分）
 [console]::Beep(523, 280)
 Start-Sleep -Milliseconds 180
 [console]::Beep(784, 280)
