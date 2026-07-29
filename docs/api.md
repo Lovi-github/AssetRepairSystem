@@ -410,13 +410,22 @@ GET /api/applications/my   👤 👔
 
 ---
 
-#### 2.3.3 待审批列表（部门领导）
+#### 2.3.3 待审批列表（指定审批人）
 
 ```
-GET /api/applications/pending   👔
+GET /api/applications/pending   👔 🖥️
 ```
 
-> 只返回本部门员工提交的 `PENDING` 状态申请。
+**查询参数：**
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `page` | int | 否 | 页码（从 0 开始，默认 0） |
+| `size` | int | 否 | 每页条数（默认 20） |
+
+> 部门领导、IT 管理员和信息部员工可访问；仅返回 `PENDING` 且审批人是当前登录用户的申请。
+>
+> 响应为分页结果。
 
 ---
 
@@ -456,6 +465,8 @@ PUT /api/applications/{id}/approve   👔
 ```
 
 > **状态变化：** 通过 → `EXECUTING`；驳回 → `REJECTED`
+>
+> 仅申请记录中登记的审批人可执行通过或驳回操作。
 
 ---
 
@@ -868,8 +879,8 @@ GET /api/search/assets   🖥️ 👤
 | Asset | DELETE | `/api/assets/{id}` | 🖥️ | 删除资产 |
 | Application | POST | `/api/applications` | 👤 👔 | 提交领用申请 |
 | Application | GET | `/api/applications/my` | 👤 👔 | 我的申请列表 |
-| Application | GET | `/api/applications/pending` | 👔 | 待审批列表 |
-| Application | PUT | `/api/applications/{id}/approve` | 👔 | 审批申请 |
+| Application | GET | `/api/applications/pending` | 👔 🖥️ | 指定审批人（部门领导 / IT 管理员 / 信息部员工） |
+| Application | PUT | `/api/applications/{id}/approve` | 👔 🖥️ | 指定审批人（部门领导 / IT 管理员 / 信息部员工） |
 | Application | PUT | `/api/applications/{id}/execute` | 🖥️ | IT 执行完成 |
 | Allocation | POST | `/api/allocations/assign` | 🖥️ | 资产发放 |
 | Allocation | POST | `/api/allocations/return` | 🖥️ | 资产归还 |
@@ -896,4 +907,5 @@ GET /api/search/assets   🖥️ 👤
 
 | 日期 | 变更说明 |
 |------|----------|
+| 2026-07-29 | 领用待审批接口改为按指定审批人分页返回；信息部员工可审批分配给自己的申请。 |
 | 2026-07-20 | 初始版本：4 模块 28 个接口（Auth 4 + Asset 5 + Application 5 + Allocation 5 + Replacement 2 + Repair 3 + Inventory 4 + History 1 + Search 1），含完整请求/响应示例与权限标注 |
