@@ -12,6 +12,10 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = computed(() => !!token.value)
   const isITAdmin = computed(() => userInfo.value?.role === 'IT_ADMIN')
   const isDeptLeader = computed(() => userInfo.value?.role === 'DEPT_LEADER')
+  const isITDepartmentMember = computed(() => userInfo.value?.department === '信息部')
+  const canApproveApplications = computed(
+    () => isDeptLeader.value || isITAdmin.value || isITDepartmentMember.value
+  )
   const isEmployee = computed(() => userInfo.value?.role === 'EMPLOYEE')
 
   async function login(credentials: LoginRequest): Promise<void> {
@@ -42,6 +46,8 @@ export const useUserStore = defineStore('user', () => {
     isLoggedIn,
     isITAdmin,
     isDeptLeader,
+    isITDepartmentMember,
+    canApproveApplications,
     isEmployee,
     login,
     fetchUserInfo,
