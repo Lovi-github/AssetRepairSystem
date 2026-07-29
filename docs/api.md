@@ -421,7 +421,7 @@ GET /api/applications/pending   👔 🖥️
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `page` | int | 否 | 页码（从 0 开始，默认 0） |
-| `size` | int | 否 | 每页条数（默认 20） |
+| `size` | int | 否 | 每页条数（默认 10） |
 
 > 部门领导、IT 管理员和信息部员工可访问；仅返回 `PENDING` 且审批人是当前登录用户的申请。
 >
@@ -432,7 +432,7 @@ GET /api/applications/pending   👔 🖥️
 #### 2.3.4 审批申请
 
 ```
-PUT /api/applications/{id}/approve   👔
+PUT /api/applications/{id}/approve   指定审批人（部门领导 / IT 管理员 / 信息部员工）
 ```
 
 **请求体：**
