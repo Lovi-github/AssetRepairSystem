@@ -12,8 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/applications")
 @RequiredArgsConstructor
@@ -44,10 +42,13 @@ public class ApplicationController {
     }
 
     @GetMapping("/pending")
-    public ApiResponse<List<ApplicationResponse>> getPendingByDept(
+    public ApiResponse<Page<ApplicationResponse>> getPendingByDept(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             @RequestHeader("Authorization") String authorization) {
         Long userId = jwtTokenProvider.getUserIdFromToken(authorization.substring(7));
-        List<ApplicationResponse> result = applicationService.getPendingByDept(userId);
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<ApplicationResponse> result = applicationService.getPendingByDept(userId, pageable);
         return ApiResponse.success(result);
     }
 

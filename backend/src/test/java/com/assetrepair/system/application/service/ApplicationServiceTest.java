@@ -158,7 +158,7 @@ class ApplicationServiceTest {
         // Arrange
         User leader = createLeader(2L, "技术部");
         User employee = createEmployee(1L, "技术部");
-        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, null, null, null);
+        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, leader, null, null);
 
         ApproveRequest request = ApproveRequest.builder()
                 .approved(true)
@@ -186,7 +186,7 @@ class ApplicationServiceTest {
         // Arrange
         User leader = createLeader(2L, "技术部");
         User employee = createEmployee(1L, "技术部");
-        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, null, null, null);
+        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, leader, null, null);
 
         ApproveRequest request = ApproveRequest.builder()
                 .approved(false)
@@ -213,7 +213,7 @@ class ApplicationServiceTest {
         // Arrange
         User leader = createLeader(2L, "技术部");
         User employee = createEmployee(1L, "技术部");
-        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, null, null, null);
+        Application application = createApplication(1L, employee, ApplicationStatus.PENDING, leader, null, null);
 
         ApproveRequest request = ApproveRequest.builder()
                 .approved(false)
@@ -352,5 +352,65 @@ class ApplicationServiceTest {
         assertEquals(1, result.getTotalElements());
 
         verify(applicationRepository).findByApplicantId(1L, pageable);
+    }
+
+    @Test
+    void testGetPendingByDept_InformationEmployeeGetsOnlyOwnAssignedApplications() {
+        User informationEmployee = createEmployee(3L, "信息部");
+        User applicant = createEmployee(1L, "技术部");
+        Pageable pageable = PageRequest.of(0, 10);
+        Application application = createApplication(1L, applicant, ApplicationStatus.PENDING,
+                informationEmployee, null, null);
+        Page<Application> applicationPage = new PageImpl<>(List.of(application), pageable, 1);
+
+        when(userRepository.findById(3L)).thenReturn(Optional.of(informationEmployee));
+        when(applicationRepository.findByStatusAndApproverId(ApplicationStatus.PENDING, 3L, pageable))
+                .thenReturn(applicationPage);
+
+        Page<ApplicationResponse> result = applicationService.getPendingByDept(3L, pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1L, result.getContent().get(0).getId());
+        verify(applicationRepository).findByStatusAndApproverId(ApplicationStatus.PENDING, 3L, pageable);
+        verify(applicationRepository, never()).findByStatusAndApproverId(eq(ApplicationStatus.PENDING),
+                argThat(id -> !Long.valueOf(3L).equals(id)), eq(pageable));
+    }
+
+    @Test
+    void testApprove_InformationEmployeeAssignedAsApproverCanApprove() {
+        User informationEmployee = createEmployee(3L, "信息部");
+        User applicant = createEmployee(1L, "技术部");
+        Application application = createApplication(1L, applicant, ApplicationStatus.PENDING,
+                informationEmployee, null, null);
+        ApproveRequest request = ApproveRequest.builder().approved(true).comment("同意申请").build();
+
+        when(userRepository.findById(3L)).thenReturn(Optional.of(informationEmployee));
+        when(applicationRepository.findById(1L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ApplicationResponse result = applicationService.approve(1L, request, 3L);
+
+        assertEquals(ApplicationStatus.EXECUTING, result.getStatus());
+        verify(applicationRepository).save(application);
+    }
+
+    @Test
+    void testApprove_InformationEmployeeAssignedToDifferentApproverIsForbidden() {
+        User informationEmployee = createEmployee(3L, "信息部");
+        User assignedApprover = createEmployee(4L, "信息部");
+        User applicant = createEmployee(1L, "技术部");
+        Application application = createApplication(1L, applicant, ApplicationStatus.PENDING,
+                assignedApprover, null, null);
+        ApproveRequest request = ApproveRequest.builder().approved(true).comment("同意申请").build();
+
+        when(userRepository.findById(3L)).thenReturn(Optional.of(informationEmployee));
+        when(applicationRepository.findById(1L)).thenReturn(Optional.of(application));
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> applicationService.approve(1L, request, 3L));
+
+        assertEquals(403, exception.getCode());
+        assertEquals("无权限审批该申请", exception.getMessage());
+        verify(applicationRepository, never()).save(any(Application.class));
     }
 }

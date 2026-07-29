@@ -17,4 +17,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     List<Application> findByStatusAndApplicant_Department(ApplicationStatus status, String department);
 
     Page<Application> findByStatus(ApplicationStatus status, Pageable pageable);
+
+    Page<Application> findByStatusAndApproverId(ApplicationStatus status, Long approverId, Pageable pageable);
 }
