@@ -19,6 +19,8 @@
 
 ### Task 1: 后端指定审批人查询和授权
 
+> **用户授权的测试策略：** 本任务先完成生产代码，再补充并运行回归测试；不要求 TDD 红灯阶段。
+
 **Files:**
 - Modify: `backend/src/main/java/com/assetrepair/system/application/repository/ApplicationRepository.java`
 - Modify: `backend/src/main/java/com/assetrepair/system/application/service/ApplicationService.java`
