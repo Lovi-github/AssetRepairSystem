@@ -48,3 +48,4 @@ logs/
 # Upload / Runtime
 # ========================
 asset_repair_imgs/
+.worktrees/
