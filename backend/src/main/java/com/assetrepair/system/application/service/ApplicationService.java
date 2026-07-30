@@ -18,8 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -100,28 +98,17 @@ public class ApplicationService {
         return applications.map(this::toResponse);
     }
 
-    public List<ApplicationResponse> getPendingByDept(Long userId) {
+    public Page<ApplicationResponse> getPendingByDept(Long userId, Pageable pageable) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException("用户不存在"));
 
-        List<Application> applications;
-        if (user.getRole() == UserRole.IT_ADMIN || "信息部".equals(user.getDepartment())) {
-            // IT_ADMIN or IT department members see all pending applications across all departments
-            applications = applicationRepository
-                    .findByStatus(ApplicationStatus.PENDING, Pageable.unpaged())
-                    .getContent();
-        } else if (user.getRole() == UserRole.DEPT_LEADER) {
-            // DEPT_LEADER sees only their own department's pending applications
-            applications = applicationRepository
-                    .findByStatusAndApplicant_Department(ApplicationStatus.PENDING, user.getDepartment());
-        } else {
-            // EMPLOYEE role returns empty list (no permission to see pending)
-            applications = List.of();
+        if (!canApproveApplications(user)) {
+            return Page.empty(pageable);
         }
 
-        return applications.stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+        return applicationRepository
+                .findByStatusAndApproverId(ApplicationStatus.PENDING, userId, pageable)
+                .map(this::toResponse);
     }
 
     @Transactional
@@ -129,7 +116,7 @@ public class ApplicationService {
         User approver = userRepository.findById(approverId)
                 .orElseThrow(() -> new BusinessException("用户不存在"));
 
-        if (approver.getRole() != UserRole.DEPT_LEADER && approver.getRole() != UserRole.IT_ADMIN) {
+        if (!canApproveApplications(approver)) {
             throw new BusinessException(403, "无权限执行此操作");
         }
 
@@ -138,6 +125,11 @@ public class ApplicationService {
 
         if (application.getStatus() != ApplicationStatus.PENDING) {
             throw new BusinessException("该申请当前状态不可审批");
+        }
+
+        if (application.getApprover() == null
+                || !java.util.Objects.equals(application.getApprover().getId(), approverId)) {
+            throw new BusinessException(403, "无权限审批该申请");
         }
 
         if (Boolean.TRUE.equals(request.getApproved())) {
@@ -221,5 +213,11 @@ public class ApplicationService {
         }
 
         return builder.build();
+    }
+
+    private boolean canApproveApplications(User user) {
+        return user.getRole() == UserRole.DEPT_LEADER
+                || user.getRole() == UserRole.IT_ADMIN
+                || "信息部".equals(user.getDepartment());
     }
 }

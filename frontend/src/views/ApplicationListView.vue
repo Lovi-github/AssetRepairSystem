@@ -89,7 +89,7 @@
         <el-empty v-else-if="!myLoading" description="暂无申请记录" />
       </el-tab-pane>
 
-      <el-tab-pane v-if="userStore.isDeptLeader" label="待审批" name="pending">
+      <el-tab-pane v-if="userStore.canApproveApplications" label="待审批" name="pending">
         <template #label>
           <span class="tab-label">待审批</span>
         </template>

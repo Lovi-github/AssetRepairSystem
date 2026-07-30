@@ -125,14 +125,17 @@ class ApplicationControllerTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(applicationService.getPendingByDept(anyLong())).thenReturn(List.of(item));
+        Page<ApplicationResponse> page = new PageImpl<>(
+                List.of(item), PageRequest.of(0, 10), 1);
+        when(applicationService.getPendingByDept(anyLong(), any())).thenReturn(page);
 
         mockMvc.perform(get("/api/applications/pending")
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].brandRequested").value("Lenovo"))
-                .andExpect(jsonPath("$.data[0].status").value("PENDING"));
+                .andExpect(jsonPath("$.data.content[0].brandRequested").value("Lenovo"))
+                .andExpect(jsonPath("$.data.content[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.data.totalElements").value(1));
     }
 
     @Test
