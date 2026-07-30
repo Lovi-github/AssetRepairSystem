@@ -81,6 +81,7 @@ import { approveApplication } from '@/api/application'
 const props = defineProps<{
   visible: boolean
   application: ApplicationItem | null
+  initialApproved: boolean
 }>()
 
 const emit = defineEmits<{
@@ -112,7 +113,7 @@ watch(
   () => props.visible,
   (val) => {
     if (val) {
-      approved.value = true
+      approved.value = props.initialApproved
       form.value.comment = ''
       formRef.value?.clearValidate()
     }

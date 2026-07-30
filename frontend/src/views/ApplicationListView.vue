@@ -173,6 +173,7 @@
     <ApproveDialog
       :visible="approveDialogVisible"
       :application="selectedApplication"
+      :initial-approved="initialApproved"
       @close="approveDialogVisible = false"
       @approved="onApproved"
     />
@@ -294,15 +295,18 @@ function onPendingSizeChange(s: number) {
 // ---- Approve / Reject ----
 const approveDialogVisible = ref(false)
 const selectedApplication = ref<ApplicationItem | null>(null)
+const initialApproved = ref(true)
 const approvingId = ref<number | null>(null)
 
 function handleApprove(row: ApplicationItem) {
   selectedApplication.value = row
+  initialApproved.value = true
   approveDialogVisible.value = true
 }
 
 async function handleReject(row: ApplicationItem) {
   selectedApplication.value = row
+  initialApproved.value = false
   approveDialogVisible.value = true
 }
 
